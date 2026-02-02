@@ -12,9 +12,14 @@ function main_menu {
                 "Create DB")
                     read -p "Enter DB name: " db_name
                     mkdir -p $STORAGE_PATH/$db_name
-                    ;; 
+                    echo "********************************************"
+                    echo "Database $db_name created"
+                    echo "********************************************"
+                    ;;
                 "List DBs")
+                    echo "********************************************"
                     ls -1 $STORAGE_PATH
+                    echo "********************************************"
                     ;;
                 "Connect to DB")
                     read -p "Enter DB name: " db_name
@@ -22,16 +27,22 @@ function main_menu {
                         CURR_DB=$db_name
                         return 0
                     else
+                        echo "********************************************"
                         echo "Database not found"
+                        echo "********************************************"
                     fi
                     ;;
                 "Drop DB")
                     read -p "Enter DB name: " db_name
                     if [ -d "$STORAGE_PATH/$db_name" ]; then
                         rm -r "${STORAGE_PATH:?}/${db_name:?}"
+                        echo "********************************************"
                         echo "Database $db_name dropped"
+                        echo "********************************************"
                     else
+                        echo "********************************************"
                         echo "Database not found"
+                        echo "********************************************"
                     fi
                     ;;
                 "Exit")
@@ -50,10 +61,14 @@ function main_menu {
 function create_table {
     read -p "Enter Table name: " table_name
     if [ -f "$STORAGE_PATH/$CURR_DB/$table_name" ]; then
+        echo "********************************************"
         echo "Table $table_name already exists"
+        echo "********************************************"
     else
         if [[ ! $table_name =~ ^[a-zA-Z_][a-zA-Z0-9_]*$ ]]; then
+            echo "********************************************"
             echo "Invalid table name"
+            echo "********************************************"
             return 1
         fi
         touch "$STORAGE_PATH"/"$CURR_DB"/"$table_name"
@@ -65,7 +80,9 @@ function create_table {
             if [[ "$type" == "number" || "$type" == "string" ]]; then
                 col_types+=("$type")
             else
+                echo "********************************************"
                 echo "Invalid type. Please enter 'number' or 'string'."
+                echo "********************************************"
                 i--
             fi
         done
@@ -73,14 +90,18 @@ function create_table {
         until [[ " ${col_array[*]} " =~ " ${pk} " ]]; do
             read -p "Enter Primary Key column name: " pk
             if [[ ! " ${col_array[*]} " =~ " ${pk} " ]]; then
+                echo "********************************************"
                 echo "Column not found in table definition."
+                echo "********************************************"
             fi
         done
 
         echo "${columns}" > "$STORAGE_PATH/$CURR_DB/$table_name"
         (IFS='|'; echo "${col_types[*]}") >> "$STORAGE_PATH/$CURR_DB/$table_name"
         echo "$pk" >> "$STORAGE_PATH/$CURR_DB/$table_name"
+        echo "********************************************"
         echo "Table $table_name created"
+        echo "********************************************"
     fi
 }
 
@@ -145,10 +166,10 @@ function select_from_table {
     typeset -A fields_index_map
 
     IFS='|' read -r -a fields <<< "$(sed -n '1p' "$STORAGE_PATH/$CURR_DB/$table_name")"
-    for ((i=0;i<${#fields[@]};i++))
-    do
+    for ((i=0;i<${#fields[@]};i++)){
         fields_index_map[${fields[$i]}]="$((i+1))"
-    done
+    }
+    
     typeset -a selected_fields
     read -p "show all columns? (y/N) " show_all
     if [[ $show_all =~ ^[y|Y].*$ ]]; then
@@ -198,7 +219,6 @@ function select_from_table {
 }
 
 function update_table {
-    set -x
     typeset table_name
     table_name=$1
     
@@ -268,8 +288,9 @@ function update_table {
     { print $0 }
     ' "$STORAGE_PATH/$CURR_DB/$table_name" > "$STORAGE_PATH/$CURR_DB/$table_name.tmp" && mv "$STORAGE_PATH/$CURR_DB/$table_name.tmp" "$STORAGE_PATH/$CURR_DB/$table_name"
 
+    echo "********************************************"
     echo "Table updated successfully"
-    set +x
+    echo "********************************************"   
 }
 
 function delete_rows {
@@ -277,11 +298,8 @@ function delete_rows {
     table_name=$1
     
     fields_line=$(sed -n '1p' "$STORAGE_PATH/$CURR_DB/$table_name")
-    types_line=$(sed -n '2p' "$STORAGE_PATH/$CURR_DB/$table_name")
-    pk_col=$(sed -n '3p' "$STORAGE_PATH/$CURR_DB/$table_name")
-
+    
     IFS='|' read -r -a fields <<< "$fields_line"
-    IFS='|' read -r -a col_types <<< "$types_line"
 
     read -p "Enter Condition Column name: " cond_col
     
@@ -305,26 +323,61 @@ function delete_rows {
     NR <= 3 { print $0; next }
     ($cidx != cval) { print $0 }
     ' "$STORAGE_PATH/$CURR_DB/$table_name" > "$STORAGE_PATH/$CURR_DB/$table_name.tmp" && mv "$STORAGE_PATH/$CURR_DB/$table_name.tmp" "$STORAGE_PATH/$CURR_DB/$table_name"
+    echo "********************************************"
+    echo "Table updated successfully"
+    echo "********************************************"   
+}
 
-    echo "Table updated successfully"   
+function get_table_info {
+    typeset table_name
+    table_name=$1
+    
+    fields_line=$(sed -n '1p' "$STORAGE_PATH/$CURR_DB/$table_name")
+    types_line=$(sed -n '2p' "$STORAGE_PATH/$CURR_DB/$table_name")
+    pk_col=$(sed -n '3p' "$STORAGE_PATH/$CURR_DB/$table_name")
+
+    IFS='|' read -r -a fields <<< "$fields_line"
+    IFS='|' read -r -a col_types <<< "$types_line"
+
+    echo "********************************************"
+    echo "Table: $table_name"
+    echo "********************************************"
+    echo "Fields: "
+    for ((i=0;i<${#fields[@]};i++)){
+        echo "${fields[$i]}: ${col_types[$i]}"
+    }
+    echo "Primary Key: $pk_col"
+    echo "********************************************"
+}
+
+function sql_parser {
+
+    query="$(echo "$query" | tr '[:upper:]' '[:lower:]' | sed 's/[[:space:]]\+/ /g')"
+
 }
 
 function table_operations {
     while true; do
-        select choice in "Create Table" "List Tables" "Drop Table" "Insert into Table" "Select From Table" "Delete From Table" "Update Table" "Back to Main Menu"
+        select choice in "Create Table" "List Tables" "Drop Table" "Insert into Table" "Select From Table" "Delete From Table" "Update Table" "Get Table Info" "SQL Parser" "Back to Main Menu"
         do
             case $choice in
                 "Create Table")
                     create_table
                     ;;
                 "List Tables")
+                    echo "********************************************"
+                    echo "Tables in $CURR_DB:"
+                    echo "********************************************"
                     ls "$STORAGE_PATH/$CURR_DB"
+                    echo "********************************************"
                     ;;
                 "Drop Table")
                     read -p "Enter Table name: " table_name
                     if [ -f "$STORAGE_PATH/$CURR_DB/$table_name" ]; then
                         rm "$STORAGE_PATH/$CURR_DB/$table_name"
+                        echo "********************************************"
                         echo "Table $table_name dropped"
+                        echo "********************************************"
                     else
                         echo "Table not found"
                     fi
@@ -334,7 +387,9 @@ function table_operations {
                     if [ -f "$STORAGE_PATH/$CURR_DB/$table_name" ]; then
                         insert_record "$table_name"
                     else
+                        echo "********************************************"
                         echo "Table not found"
+                        echo "********************************************"
                     fi
                     ;;
                 "Select From Table")
@@ -342,7 +397,9 @@ function table_operations {
                     if [ -f "$STORAGE_PATH/$CURR_DB/$table_name" ]; then
                         select_from_table "$table_name"
                     else
+                        echo "********************************************"
                         echo "Table not found"
+                        echo "********************************************"
                     fi
                     ;;
                 "Delete From Table")
@@ -350,7 +407,9 @@ function table_operations {
                     if [ -f "$STORAGE_PATH/$CURR_DB/$table_name" ]; then
                         delete_rows "$table_name"
                     else
+                        echo "********************************************"
                         echo "Table not found"
+                        echo "********************************************"
                     fi
                     ;;
                 "Update Table")
@@ -358,11 +417,26 @@ function table_operations {
                     if [ -f "$STORAGE_PATH/$CURR_DB/$table_name" ]; then
                         update_table "$table_name"
                     else
+                        echo "********************************************"
                         echo "Table not found"
+                        echo "********************************************"
+                    fi
+                    ;;
+                "Get Table Info")
+                    read -p "Enter Table name: " table_name
+                    if [ -f "$STORAGE_PATH/$CURR_DB/$table_name" ]; then
+                        get_table_info "$table_name"
+                    else
+                        echo "********************************************"
+                        echo "Table not found"
+                        echo "********************************************"
                     fi
                     ;;
                 "Back to Main Menu")
                     return 1
+                    ;;
+                "SQL Parser")
+                    ./sql_parser.sh "$CURR_DB"
                     ;;
                 *)
                     echo Invalid choice
@@ -378,10 +452,14 @@ while true; do
     case $CURR_MENU in
         main_menu)
             if main_menu; then
+                echo "********************************************"
                 echo "Connected to database $CURR_DB"
+                echo "********************************************"
                 CURR_MENU=table_operations
             else
+                echo "********************************************"
                 echo "program exit"
+                echo "********************************************"
                 exit
             fi
             ;;
@@ -391,7 +469,9 @@ while true; do
             fi
             ;;
         *)
+            echo "********************************************"
             echo "Invalid menu"
+            echo "********************************************"
             ;;
     esac
 done
