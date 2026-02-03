@@ -1,11 +1,25 @@
 #!/bin/bash
 
+
+# Parse options
+T_FLAG=false
+while getopts "t" opt; do
+  case $opt in
+    t)
+      T_FLAG=true
+      ;;
+    \?)
+      echo "Invalid option: -$OPTARG" >&2
+      exit 1
+      ;;
+  esac
+done
+shift $((OPTIND-1))
+
 if [ -z "$1" ]; then
     echo "********************************************"
-
-    echo "Usage: $0 <database_name>"
+    echo "Usage: $0 [-t] <database_name>"
     echo "********************************************"
-
     exit 1
 fi
 
@@ -517,11 +531,19 @@ function sql_parser {
             ;;
     esac
 }
-
-while true; do
-    read -p "$CURR_DB> " query
-    if [ "$query" == "exit" ]; then
-        break
+if [[ "$T_FLAG" == "true" ]]; then
+    if read -r query; then
+        sql_parser
     fi
-    sql_parser
-done
+else
+    while true; do
+        if ! read -p "$CURR_DB> " query; then
+            break # Exit loop on EOF (Ctrl+D)
+        fi
+        
+        if [ "$query" == "exit" ]; then
+            break
+        fi
+        sql_parser
+    done
+fi
