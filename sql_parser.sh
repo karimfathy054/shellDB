@@ -107,8 +107,8 @@ function insert_record {
 
         if [[ "${col_types[fields_index_map[${chosen_fields[i]}]]}" == "number" ]]; then
             if [[ ! "${values_line[i]}" =~ ^[+-]?[0-9]+([.][0-9]+)?$ ]]; then
+                
                 echo "********************************************"
-
                 echo "${chosen_fields[i]} Invalid input. Expected number."
                 echo "********************************************"
 
@@ -136,8 +136,8 @@ function insert_record {
         values[index]="${values_line[i]}"
     }
     if [[ "$pk_notNull" == "false" ]]; then
-        echo "********************************************"
 
+        echo "********************************************"
         echo "Primary Key is required"
         echo "********************************************"
 
@@ -155,7 +155,6 @@ function select_from_table {
     typeset table_name="$1"
     if [ ! -f "$STORAGE_PATH/$CURR_DB/$table_name" ]; then
         echo "********************************************"
-
         echo "Table not found"
         echo "********************************************"
 
@@ -164,7 +163,6 @@ function select_from_table {
     typeset chosen_fields="$2"
     if [ "$chosen_fields" == "" ]; then
         echo "********************************************"
-
         echo "Chosen fields is required"
         echo "********************************************"
 
@@ -176,7 +174,6 @@ function select_from_table {
 
     IFS='|' read -r -a fields <<< "$(sed -n '1p' "$STORAGE_PATH/$CURR_DB/$table_name")"
     IFS=',' read -r -a chosen_fields <<< "$chosen_fields"
-    IFS='=' read -r -a condition <<< "$condition"
 
     for ((i=0;i<${#fields[@]};i++)){
         fields_index_map[${fields[$i]}]="$((i+1))"
@@ -198,18 +195,19 @@ function select_from_table {
         }
     fi
     typeset -i field_to_check
-    
-    if [[ "${condition[0]}" == "" ]]; then
+    cond_field=$(echo "$condition" | cut -d'=' -f1)
+    cond_value=$(echo "$condition" | cut -d'=' -f2)
+    if [[ "$condition" == "" ]]; then
         field_to_check=1
         where_value="*"
-    elif [[ ! " ${fields[*]} " =~ " ${condition[0]} " ]]; then
+    elif [[ ! " ${fields[*]} " =~ " ${cond_field} " ]]; then
         echo "********************************************"
         echo "Column not found"
         echo "********************************************"
         return 1
     else
-        field_to_check="${fields_index_map[${condition[0]}]}"
-        where_value="${condition[1]}"
+        field_to_check="${fields_index_map[${cond_field}]}"
+        where_value="${cond_value}"
     fi
 
     echo ""
@@ -242,7 +240,6 @@ function update_table {
 
     if [ ! -f "$STORAGE_PATH/$CURR_DB/$table_name" ]; then
         echo "********************************************"
-
         echo "Table not found"
         echo "********************************************"
 
@@ -251,7 +248,6 @@ function update_table {
 
     if [ "$set_line" == "" ]; then
         echo "********************************************"
-
         echo "Set clause is required"
         echo "********************************************"
 
@@ -260,7 +256,6 @@ function update_table {
 
     if [ "$where_clause" == "" ]; then
         echo "********************************************"
-
         echo "Where clause is required"
         echo "********************************************"
 
@@ -287,14 +282,11 @@ function update_table {
     condition_field="${where_clause[0]}"
     condition_value="${where_clause[1]}"
 
-    set -x
     set_field="${set_line[0]}"
     set_value="${set_line[1]}"
-    set +x
 
     if [[ ! " ${fields[*]} " =~ " $condition_field " ]]; then
         echo "********************************************"
-
         echo "Column not found"
         echo "********************************************"
 
@@ -303,7 +295,6 @@ function update_table {
 
     if [[ ! " ${fields[*]} " =~ " $set_field " ]]; then
         echo "********************************************"
-
         echo "Column not found"
         echo "********************************************"
 
@@ -313,7 +304,6 @@ function update_table {
     if [[ "${col_types[fields_index_map[$set_field]-1]}" == "number" ]]; then
         if [[ ! "$set_value" =~ ^[+-]?[0-9]+([.][0-9]+)?$ ]]; then
             echo "********************************************"
-
             echo "Invalid input. Expected number."
             echo "********************************************"
 
@@ -324,7 +314,6 @@ function update_table {
     if [[ "${col_types[fields_index_map[$condition_field]-1]}" == "number" ]]; then
         if [[ ! "$condition_value" =~ ^[+-]?[0-9]+([.][0-9]+)?$ ]]; then
             echo "********************************************"
-
             echo "Invalid input. Expected number."
             echo "********************************************"
 
@@ -355,7 +344,6 @@ function delete_from_table {
 
     if [ ! -f "$STORAGE_PATH/$CURR_DB/$table_name" ]; then
         echo "********************************************"
-
         echo "Table not found"
         echo "********************************************"
 
@@ -364,7 +352,6 @@ function delete_from_table {
 
     if [ "$where_clause" == "" ]; then
         echo "********************************************"
-
         echo "Where clause is required"
         echo "********************************************"
 
@@ -387,7 +374,6 @@ function delete_from_table {
     }
     if [ $found -eq 0 ]; then
         echo "********************************************"
-
         echo "Column not found"
         echo "********************************************"
 

@@ -1,5 +1,5 @@
 #!/bin/bash
-
+cd "$(dirname "$0")"
 STORAGE_PATH="./storage"
 CURR_DB=""
 

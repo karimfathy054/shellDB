@@ -2,7 +2,7 @@
 
 
 # Set custom theme for dialog
-
+cd "$(dirname "$0")"
 STORAGE_PATH="./storage"
 CURR_DB=""
 TEMP_FILE=$(mktemp)
@@ -138,8 +138,8 @@ function create_table {
                 for ((i=0; i<${#col_array[@]}; i++)); do
                     while true; do
                         dialog --title "Column Type" --menu "Select type for ${col_array[i]}" 15 50 2 \
-                        "Number" \
-                        "String" 2> "$TEMP_FILE"
+                        "number" "numerical values" \
+                        "string" "alphanumeric values" 2> "$TEMP_FILE"
                         
                         if [ $? -ne 0 ]; then
                             # Cancelled creation
@@ -491,12 +491,14 @@ function get_table_info {
 }
 
 function run_sql_query {
-     if get_input "Run SQL" "Enter SQL Query:"; then
-        query=$(cat "$TEMP_FILE")
-        # Ensure we pass just one query.
-        echo "$query" | ./sql_parser.sh -t "$CURR_DB" > "$TEMP_FILE" 2>&1
-        dialog --title "Command Result" --textbox "$TEMP_FILE" 20 60
-    fi
+    # if get_input "Run SQL" "Enter SQL Query:"; then
+    #     query=$(cat "$TEMP_FILE")
+    #     # Ensure we pass just one query.
+    #     echo "$query" | ./sql_parser.sh -t "$CURR_DB" > "$TEMP_FILE" 2>&1
+    #     dialog --title "Command Result" --textbox "$TEMP_FILE" 20 60
+    # fi
+    clear
+    ./sql_parser.sh "$CURR_DB" 
 }
 
 
